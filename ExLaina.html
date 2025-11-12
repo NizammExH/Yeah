@@ -1,0 +1,3142 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ExLaina AI - AI Assistant</title>
+    <style>
+        /* Reset dan Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0a0a0a 0%, #1e3a8a 100%);
+            color: #e2e8f0;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        /* Sidebar Styles - Hidden by default */
+        .sidebar {
+            width: 0;
+            background: rgba(15, 23, 42, 0.98);
+            border-right: 1px solid #334155;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.3s ease;
+            position: fixed;
+            left: 0;
+            top: 0;
+            height: 100%;
+            z-index: 1000;
+            overflow: hidden;
+        }
+
+        .sidebar.open {
+            width: 300px;
+        }
+
+        .sidebar-header {
+            padding: 25px 20px;
+            border-bottom: 1px solid #334155;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            min-width: 300px;
+        }
+
+        .new-chat-btn {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+            color: white;
+            border: none;
+            padding: 15px 20px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+            white-space: nowrap;
+        }
+
+        .new-chat-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(59, 130, 246, 0.4);
+        }
+
+        .plus-icon {
+            width: 24px;
+            height: 24px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #1d4ed8;
+            font-weight: bold;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        .chat-history {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            min-width: 300px;
+        }
+
+        .chat-history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .chat-history h3 {
+            color: #94a3b8;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            white-space: nowrap;
+        }
+
+        /* Chat Item Styles dengan tombol hapus */
+        .chat-item {
+            padding: 12px 15px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: #cbd5e1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            position: relative;
+        }
+
+        .chat-item:hover {
+            background: rgba(51, 65, 85, 0.4);
+        }
+
+        .chat-item.active {
+            background: rgba(59, 130, 246, 0.2);
+            color: #60a5fa;
+            border-left: 3px solid #3b82f6;
+        }
+
+        .chat-item-content {
+            flex: 1;
+            min-width: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .delete-chat-btn {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid #ef4444;
+            color: #ef4444;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            opacity: 0;
+        }
+
+        .chat-item:hover .delete-chat-btn {
+            opacity: 1;
+        }
+
+        .delete-chat-btn:hover {
+            background: rgba(239, 68, 68, 0.4);
+            transform: scale(1.05);
+        }
+
+        /* Delete Confirmation Modal */
+        .delete-confirm-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            width: 90%;
+            max-width: 400px;
+            display: none;
+            z-index: 1001;
+        }
+
+        .delete-confirm-modal.show {
+            display: block;
+            animation: modalFadeIn 0.3s ease;
+        }
+
+        .delete-confirm-content {
+            text-align: center;
+        }
+
+        .delete-confirm-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+        }
+
+        .delete-confirm-title {
+            color: #e2e8f0;
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .delete-confirm-message {
+            color: #94a3b8;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+
+        .delete-confirm-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .confirm-delete-btn {
+            background: linear-gradient(135deg, #dc2626, #ef4444);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+        }
+
+        .confirm-delete-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(239, 68, 68, 0.4);
+        }
+
+        .cancel-delete-btn {
+            background: rgba(71, 85, 105, 0.7);
+            color: #e2e8f0;
+            border: 1px solid #475569;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+        }
+
+        .cancel-delete-btn:hover {
+            background: rgba(71, 85, 105, 0.9);
+            border-color: #64748b;
+        }
+
+        /* Clear Chat Confirmation Modal */
+        .clear-confirm-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            width: 90%;
+            max-width: 400px;
+            display: none;
+            z-index: 1001;
+        }
+
+        .clear-confirm-modal.show {
+            display: block;
+            animation: modalFadeIn 0.3s ease;
+        }
+
+        .clear-confirm-content {
+            text-align: center;
+        }
+
+        .clear-confirm-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+        }
+
+        .clear-confirm-title {
+            color: #e2e8f0;
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .clear-confirm-message {
+            color: #94a3b8;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+
+        .clear-confirm-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .confirm-clear-btn {
+            background: linear-gradient(135deg, #dc2626, #ef4444);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+        }
+
+        .confirm-clear-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(239, 68, 68, 0.4);
+        }
+
+        .cancel-clear-btn {
+            background: rgba(71, 85, 105, 0.7);
+            color: #e2e8f0;
+            border: 1px solid #475569;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+        }
+
+        .cancel-clear-btn:hover {
+            background: rgba(71, 85, 105, 0.9);
+            border-color: #64748b;
+        }
+
+        /* Main Content Styles */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            transition: margin-left 0.3s ease;
+            min-height: 100vh;
+        }
+
+        /* HEADER FIXED - BACKGROUND GRADIENT HITAM BIRU */
+        .header {
+            background: linear-gradient(135deg, #0a0a0a 0%, #1e3a8a 100%); /* Gradient hitam-biru */
+            padding: 20px 30px;
+            border-bottom: 1px solid #334155;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: fixed; /* Dibuat fixed */
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 900;
+            min-height: 80px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .menu-toggle {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        .menu-toggle:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.1);
+        }
+
+        .header-title {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin: 0;
+            background: linear-gradient(135deg, #60a5fa, #3b82f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .api-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(34, 197, 94, 0.2);
+            border: 1px solid #22c55e;
+            color: #22c55e;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .api-status.offline {
+            background: rgba(239, 68, 68, 0.2);
+            border-color: #ef4444;
+            color: #ef4444;
+        }
+
+        /* Chat Container */
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: rgba(15, 23, 42, 0.6);
+            position: relative;
+            min-height: 100vh;
+            margin-top: 80px; /* Margin untuk header fixed */
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+            min-height: 0;
+            scroll-behavior: smooth;
+        }
+
+        .message {
+            max-width: 70%;
+            padding: 15px 20px;
+            border-radius: 18px;
+            line-height: 1.5;
+            position: relative;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .user-message {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+
+        .ai-message {
+            align-self: flex-start;
+            background: rgba(30, 41, 59, 0.8);
+            color: #e2e8f0;
+            border: 1px solid #334155;
+            border-bottom-left-radius: 5px;
+        }
+
+        .message-sender {
+            font-size: 0.8rem;
+            opacity: 0.7;
+            margin-bottom: 5px;
+        }
+
+        /* Script Box Styling - Khusus ExLaina AI */
+        .script-box {
+            background: rgba(15, 23, 42, 0.95);
+            border: 2px solid #ec4899;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 15px 0;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            position: relative;
+            box-shadow: 0 4px 20px rgba(236, 72, 153, 0.3);
+        }
+
+        .script-box pre {
+            margin: 0;
+            white-space: pre-wrap;
+            line-height: 1.4;
+            color: #e2e8f0;
+        }
+
+        .script-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #ec4899;
+        }
+
+        .script-title {
+            color: #f472b6;
+            font-weight: 600;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .script-exlaina-badge {
+            background: rgba(236, 72, 153, 0.2);
+            color: #f472b6;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        .script-copy-btn {
+            background: rgba(236, 72, 153, 0.3);
+            border: 1px solid #ec4899;
+            color: #e2e8f0;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .script-copy-btn:hover {
+            background: rgba(236, 72, 153, 0.5);
+            transform: scale(1.05);
+        }
+
+        /* Tutorial Box Styling */
+        .tutorial-box {
+            background: rgba(15, 23, 42, 0.95);
+            border: 2px solid #8b5cf6;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 15px 0;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            position: relative;
+            box-shadow: 0 4px 20px rgba(139, 92, 246, 0.3);
+        }
+
+        .tutorial-box pre {
+            margin: 0;
+            white-space: pre-wrap;
+            line-height: 1.4;
+            color: #e2e8f0;
+        }
+
+        .tutorial-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #8b5cf6;
+        }
+
+        .tutorial-title {
+            color: #a78bfa;
+            font-weight: 600;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tutorial-exlaina-badge {
+            background: rgba(139, 92, 246, 0.2);
+            color: #a78bfa;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        .tutorial-copy-btn {
+            background: rgba(139, 92, 246, 0.3);
+            border: 1px solid #8b5cf6;
+            color: #e2e8f0;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .tutorial-copy-btn:hover {
+            background: rgba(139, 92, 246, 0.5);
+            transform: scale(1.05);
+        }
+
+        /* Installation Box Styling */
+        .installation-box {
+            background: rgba(15, 23, 42, 0.95);
+            border: 2px solid #10b981;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 15px 0;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            position: relative;
+            box-shadow: 0 4px 20px rgba(16, 185, 129, 0.3);
+        }
+
+        .installation-box pre {
+            margin: 0;
+            white-space: pre-wrap;
+            line-height: 1.4;
+            color: #e2e8f0;
+        }
+
+        .installation-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #10b981;
+        }
+
+        .installation-title {
+            color: #34d399;
+            font-weight: 600;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .installation-exlaina-badge {
+            background: rgba(16, 185, 129, 0.2);
+            color: #34d399;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        .installation-copy-btn {
+            background: rgba(16, 185, 129, 0.3);
+            border: 1px solid #10b981;
+            color: #e2e8f0;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .installation-copy-btn:hover {
+            background: rgba(16, 185, 129, 0.5);
+            transform: scale(1.05);
+        }
+
+        /* Code Block Styling */
+        .code-block {
+            background: rgba(15, 23, 42, 0.9);
+            border: 2px solid #3b82f6;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            position: relative;
+        }
+
+        .code-block pre {
+            margin: 0;
+            white-space: pre-wrap;
+            line-height: 1.4;
+        }
+
+        .code-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #3b82f6;
+        }
+
+        .code-language {
+            color: #60a5fa;
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+
+        .copy-btn {
+            background: rgba(59, 130, 246, 0.3);
+            border: 1px solid #3b82f6;
+            color: #e2e8f0;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .copy-btn:hover {
+            background: rgba(59, 130, 246, 0.5);
+            transform: scale(1.05);
+        }
+
+        /* Numbered List Styling dengan jarak yang lebih baik */
+        .numbered-list {
+            counter-reset: item;
+            margin: 15px 0;
+            padding-left: 0;
+        }
+
+        .numbered-list li {
+            counter-increment: item;
+            margin-bottom: 25px;
+            padding-left: 40px;
+            position: relative;
+            list-style: none;
+            line-height: 1.6;
+            padding-top: 5px;
+            padding-bottom: 5px;
+        }
+
+        .numbered-list li:before {
+            content: counter(item);
+            position: absolute;
+            left: 0;
+            top: 0;
+            background: #3b82f6;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            text-align: center;
+            font-size: 0.9rem;
+            font-weight: bold;
+            line-height: 30px;
+        }
+
+        .numbered-list li:last-child {
+            margin-bottom: 0;
+        }
+
+        /* Website Recommendation Styling */
+        .website-recommendation {
+            margin-bottom: 25px;
+            padding: 15px;
+            background: rgba(30, 41, 59, 0.7);
+            border-radius: 10px;
+            border-left: 4px solid #3b82f6;
+        }
+
+        .website-link {
+            display: block;
+            color: #60a5fa;
+            font-weight: 600;
+            font-size: 1.1rem;
+            text-decoration: none;
+            margin-bottom: 8px;
+            transition: all 0.3s;
+        }
+
+        .website-link:hover {
+            color: #3b82f6;
+            text-decoration: underline;
+        }
+
+        .website-description {
+            color: #cbd5e1;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        /* List dengan jarak yang lebih baik */
+        .spaced-list {
+            margin: 15px 0;
+            padding-left: 20px;
+        }
+
+        .spaced-list li {
+            margin-bottom: 12px;
+            line-height: 1.6;
+            padding: 5px 0;
+        }
+
+        .spaced-list li:last-child {
+            margin-bottom: 0;
+        }
+
+        /* Link Styling */
+        .clickable-link {
+            color: #60a5fa;
+            text-decoration: none;
+            border-bottom: 1px solid #60a5fa;
+            transition: all 0.3s;
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+
+        .clickable-link:hover {
+            background: rgba(96, 165, 250, 0.1);
+            border-bottom-color: #3b82f6;
+        }
+
+        .chat-input-container {
+            padding: 20px 30px;
+            border-top: 1px solid #334155;
+            background: rgba(15, 23, 42, 0.9);
+            position: sticky;
+            bottom: 0;
+        }
+
+        .chat-input-wrapper {
+            display: flex;
+            gap: 10px;
+            max-width: 1200px;
+            margin: 0 auto;
+            align-items: center;
+        }
+
+        .tools-btn, .ai-modules-btn, .friends-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: #e2e8f0;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .tools-btn:hover, .ai-modules-btn:hover, .friends-btn:hover {
+            background: rgba(59, 130, 246, 0.3);
+            transform: scale(1.1);
+        }
+
+        #chat-input {
+            flex: 1;
+            padding: 15px 20px;
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid #475569;
+            border-radius: 25px;
+            font-size: 1rem;
+            color: #e2e8f0;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        #chat-input:focus {
+            border-color: #60a5fa;
+            box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2);
+        }
+
+        #send-btn {
+            background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+            color: white;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1.2rem;
+        }
+
+        #send-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(59, 130, 246, 0.4);
+        }
+
+        /* Footer */
+        .footer {
+            background: rgba(15, 23, 42, 0.9);
+            padding: 15px 30px;
+            border-top: 1px solid #334155;
+            text-align: center;
+            color: #94a3b8;
+            font-size: 0.9rem;
+        }
+
+        .developer-info {
+            margin-top: 5px;
+            font-size: 0.8rem;
+            opacity: 0.7;
+        }
+
+        .developer-name {
+            color: #60a5fa;
+            font-weight: 600;
+        }
+
+        /* Friends Panel */
+        .friends-panel {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid #334155;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            display: none;
+            z-index: 1000;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .friends-panel.show {
+            display: flex;
+            flex-direction: column;
+            animation: modalFadeIn 0.3s ease;
+        }
+
+        .friends-header {
+            padding: 25px 30px 0;
+            margin-bottom: 20px;
+        }
+
+        .friends-header h3 {
+            color: #60a5fa;
+            font-size: 1.4rem;
+            text-align: center;
+        }
+
+        .close-friends {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: none;
+            border: none;
+            color: #94a3b8;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .close-friends:hover {
+            color: #e2e8f0;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+        }
+
+        .friends-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0 30px 30px;
+        }
+
+        .friends-category {
+            margin-bottom: 25px;
+        }
+
+        .friends-category h4 {
+            color: #94a3b8;
+            margin-bottom: 15px;
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .friends-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .friend-card {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid #475569;
+            border-radius: 12px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .friend-card:hover {
+            border-color: #60a5fa;
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(59, 130, 246, 0.2);
+        }
+
+        /* Efek border saat diklik */
+        .friend-card.active {
+            border: 2px solid #3b82f6;
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
+        }
+
+        .friend-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        .kanojo-avatar { background: rgba(236, 72, 153, 0.2); color: #ec4899; }
+        .partner-avatar { background: rgba(168, 85, 247, 0.2); color: #a855f7; }
+        .sahabat-avatar { background: rgba(34, 197, 94, 0.2); color: #22c55e; }
+        .teman-avatar { background: rgba(59, 130, 246, 0.2); color: #3b82f6; }
+
+        .friend-info {
+            flex: 1;
+        }
+
+        .friend-name {
+            font-weight: 600;
+            color: #e2e8f0;
+            margin-bottom: 4px;
+        }
+
+        .friend-role {
+            font-size: 0.8rem;
+            color: #94a3b8;
+        }
+
+        /* AI Modules Panel - Scrollable */
+        .modules-panel {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid #334155;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            display: none;
+            z-index: 1000;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .modules-panel.show {
+            display: flex;
+            flex-direction: column;
+            animation: modalFadeIn 0.3s ease;
+        }
+
+        .modules-header {
+            padding: 25px 30px 0;
+            margin-bottom: 20px;
+        }
+
+        .modules-header h3 {
+            color: #60a5fa;
+            font-size: 1.4rem;
+            text-align: center;
+        }
+
+        .close-modules {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: none;
+            border: none;
+            color: #94a3b8;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .close-modules:hover {
+            color: #e2e8f0;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+        }
+
+        .modules-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0 30px 30px;
+        }
+
+        .modules-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .module-card {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid #475569;
+            border-radius: 12px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .module-card:hover {
+            border-color: #60a5fa;
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(59, 130, 246, 0.2);
+        }
+
+        .module-card.active {
+            border-color: #3b82f6;
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        .module-icon {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .module-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #e2e8f0;
+        }
+
+        .module-desc {
+            font-size: 0.9rem;
+            color: #94a3b8;
+            line-height: 1.4;
+        }
+
+        /* API Key Info Styling dengan border */
+        .api-key-info {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid #3b82f6;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+
+        .api-key-info h4 {
+            color: #60a5fa;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        .api-key-info p {
+            color: #cbd5e1;
+            line-height: 1.5;
+            margin-bottom: 8px;
+        }
+
+        /* Contact Panel */
+        .contact-panel {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 23, 42, 0.95);
+            padding: 30px;
+            border-radius: 20px;
+            border: 1px solid #334155;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            width: 90%;
+            max-width: 500px;
+            display: none;
+            z-index: 1000;
+        }
+
+        .contact-panel.show {
+            display: block;
+            animation: modalFadeIn 0.3s ease;
+        }
+
+        .contact-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .contact-header h3 {
+            color: #60a5fa;
+            font-size: 1.4rem;
+        }
+
+        .close-contact {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .close-contact:hover {
+            color: #e2e8f0;
+        }
+
+        .contact-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid #475569;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .contact-item:hover {
+            border-color: #60a5fa;
+            transform: translateY(-2px);
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        .contact-icon {
+            font-size: 1.5rem;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+        }
+
+        .contact-whatsapp { background: rgba(34, 197, 94, 0.2); color: #22c55e; }
+        .contact-telegram { background: rgba(59, 130, 246, 0.2); color: #3b82f6; }
+        .contact-tiktok { background: rgba(0, 0, 0, 0.2); color: #ffffff; }
+        .contact-github { background: rgba(107, 114, 128, 0.2); color: #6b7280; }
+
+        .contact-info {
+            flex: 1;
+        }
+
+        .contact-title {
+            font-weight: 600;
+            color: #e2e8f0;
+            margin-bottom: 4px;
+        }
+
+        .contact-desc {
+            font-size: 0.8rem;
+            color: #94a3b8;
+        }
+
+        /* Tools Panel */
+        .tools-panel {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 23, 42, 0.95);
+            padding: 30px;
+            border-radius: 20px;
+            border: 1px solid #334155;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            width: 90%;
+            max-width: 500px;
+            display: none;
+            z-index: 1000;
+        }
+
+        .tools-panel.show {
+            display: block;
+            animation: modalFadeIn 0.3s ease;
+        }
+
+        .tools-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .tools-header h3 {
+            color: #60a5fa;
+            font-size: 1.4rem;
+        }
+
+        .close-tools {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .close-tools:hover {
+            color: #e2e8f0;
+        }
+
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .tool-item {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid #475569;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .tool-item:hover {
+            border-color: #60a5fa;
+            transform: translateY(-3px);
+        }
+
+        .tool-icon {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .tool-title {
+            font-weight: 600;
+            color: #e2e8f0;
+            margin-bottom: 5px;
+        }
+
+        .tool-desc {
+            font-size: 0.8rem;
+            color: #94a3b8;
+        }
+
+        /* Information Panel */
+        .information-panel {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 23, 42, 0.95);
+            padding: 30px;
+            border-radius: 20px;
+            border: 1px solid #334155;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            width: 90%;
+            max-width: 500px;
+            display: none;
+            z-index: 1000;
+        }
+
+        .information-panel.show {
+            display: block;
+            animation: modalFadeIn 0.3s ease;
+        }
+
+        .information-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .information-header h3 {
+            color: #60a5fa;
+            font-size: 1.4rem;
+        }
+
+        .close-information {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .close-information:hover {
+            color: #e2e8f0;
+        }
+
+        .information-content {
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        .information-text {
+            color: #cbd5e1;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+        }
+
+        .version-text {
+            color: #94a3b8;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        /* Profile Panel */
+        .profile-panel {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 23, 42, 0.95);
+            padding: 30px;
+            border-radius: 20px;
+            border: 1px solid #334155;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            width: 90%;
+            max-width: 500px;
+            display: none;
+            z-index: 1000;
+        }
+
+        .profile-panel.show {
+            display: block;
+            animation: modalFadeIn 0.3s ease;
+        }
+
+        .profile-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .profile-header h3 {
+            color: #60a5fa;
+            font-size: 1.4rem;
+        }
+
+        .close-profile {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .close-profile:hover {
+            color: #e2e8f0;
+        }
+
+        .profile-content {
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        .profile-avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            color: white;
+            border: 4px solid #334155;
+        }
+
+        .profile-info {
+            margin-bottom: 25px;
+        }
+
+        .profile-field {
+            margin-bottom: 15px;
+            text-align: left;
+        }
+
+        .profile-label {
+            color: #94a3b8;
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .profile-value {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid #475569;
+            border-radius: 8px;
+            padding: 12px 15px;
+            color: #e2e8f0;
+            width: 100%;
+            pointer-events: none;
+        }
+
+        /* Overlay */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            display: none;
+            z-index: 999;
+        }
+
+        .overlay.show {
+            display: block;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 30px;
+            color: #94a3b8;
+        }
+
+        .empty-state h3 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            color: #cbd5e1;
+        }
+
+        .empty-state p {
+            line-height: 1.6;
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(30, 41, 59, 0.5);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+
+        .modules-content::-webkit-scrollbar-thumb:hover,
+        .friends-content::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+
+        .chat-history::-webkit-scrollbar,
+        .chat-messages::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .header {
+                padding: 15px 20px;
+            }
+            
+            .header h1 {
+                font-size: 1.5rem;
+            }
+            
+            .api-status {
+                font-size: 0.8rem;
+                padding: 6px 12px;
+            }
+            
+            .chat-messages {
+                padding: 20px;
+            }
+            
+            .message {
+                max-width: 85%;
+            }
+            
+            .modules-panel, .friends-panel {
+                max-height: 70vh;
+            }
+            
+            .footer {
+                padding: 12px 20px;
+                font-size: 0.8rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header {
+                flex-direction: column;
+                gap: 10px;
+                text-align: center;
+            }
+            
+            .header-left {
+                justify-content: center;
+            }
+            
+            .api-status {
+                align-self: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar (Hidden by default) -->
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <button class="new-chat-btn" id="new-chat-btn">
+                    <div class="plus-icon">+</div>
+                    Obrolan Baru
+                </button>
+            </div>
+            <div class="chat-history">
+                <div class="chat-history-header">
+                    <h3>Riwayat Obrolan</h3>
+                </div>
+                <div id="chat-list">
+                    <!-- Daftar obrolan akan dimuat di sini -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content" id="main-content">
+            <header class="header">
+                <div class="header-left">
+                    <button class="menu-toggle" id="menu-toggle">☰</button>
+                    <div class="header-title">
+                        <h1 id="app-title">ExLaina AI</h1>
+                    </div>
+                </div>
+                <div class="api-status" id="api-status">
+                    <span>✅ API: Siap Digunakan</span>
+                </div>
+            </header>
+
+            <div class="chat-container">
+                <div class="chat-messages" id="chat-messages">
+                    <div class="empty-state" id="empty-state">
+                        <h3>Selamat Datang di ExLaina AI! 🚀</h3>
+                        <p>Saya adalah asisten AI cerdas yang siap membantu Anda. Mulai percakapan sekarang!</p>
+                        <br>
+                        <p><strong>Fitur Utama:</strong></p>
+                        <p>• 💻 Bantuan Pemrograman & Coding</p>
+                        <p>• 🎨 Penulisan Kreatif & Konten</p>
+                        <p>• 📊 Analisis Data & Research</p>
+                        <p>• 🌐 Penerjemahan & Tutor</p>
+                        <p>• 🤖 Chat Natural dengan AI</p>
+                    </div>
+                </div>
+                <div class="chat-input-container">
+                    <div class="chat-input-wrapper">
+                        <button class="tools-btn" id="tools-btn">∑</button>
+                        <button class="ai-modules-btn" id="ai-modules-btn">φ</button>
+                        <button class="friends-btn" id="friends-btn">👥</button>
+                        <input type="text" id="chat-input" placeholder="Tanyakan apapun kepada ExLaina AI...">
+                        <button id="send-btn">➤</button>
+                    </div>
+                </div>
+            </div>
+
+            <footer class="footer">
+                <p>ExLaina AI - Advanced Artificial Intelligence Assistant</p>
+                <div class="developer-info">
+                    Dibuat dengan ❤️ oleh <span class="developer-name">Keikaku NizammExL</span> | Powered by ExLaina AI
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="delete-confirm-modal" id="delete-confirm-modal">
+        <div class="delete-confirm-content">
+            <div class="delete-confirm-icon">🗑️</div>
+            <div class="delete-confirm-title">Hapus Obrolan?</div>
+            <div class="delete-confirm-message">
+                Apakah Anda yakin ingin menghapus obrolan ini? Tindakan ini tidak dapat dibatalkan.
+            </div>
+            <div class="delete-confirm-buttons">
+                <button class="cancel-delete-btn" id="cancel-delete-btn">Batal</button>
+                <button class="confirm-delete-btn" id="confirm-delete-btn">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Clear Chat Confirmation Modal -->
+    <div class="clear-confirm-modal" id="clear-confirm-modal">
+        <div class="clear-confirm-content">
+            <div class="clear-confirm-icon">🗑️</div>
+            <div class="clear-confirm-title">Hapus Chat?</div>
+            <div class="clear-confirm-message">
+                Apakah Anda ingin Menghapus Chat?
+            </div>
+            <div class="clear-confirm-buttons">
+                <button class="cancel-clear-btn" id="cancel-clear-btn">Tidakk</button>
+                <button class="confirm-clear-btn" id="confirm-clear-btn">Iyaaa</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Overlay -->
+    <div class="overlay" id="overlay"></div>
+
+    <!-- Status Sosial Panel -->
+    <div class="friends-panel" id="friends-panel">
+        <div class="friends-header">
+            <h3>👥 Status Sosial</h3>
+            <button class="close-friends" id="close-friends">×</button>
+        </div>
+        <div class="friends-content">
+            <div class="friends-category">
+                <h4>👑 Kanojo</h4>
+                <div class="friends-grid" id="kanojo-list">
+                    <!-- Kanojo list akan diisi oleh JavaScript -->
+                </div>
+            </div>
+            
+            <div class="friends-category">
+                <h4>🤝 Partner</h4>
+                <div class="friends-grid" id="partner-list">
+                    <!-- Partner list akan diisi oleh JavaScript -->
+                </div>
+            </div>
+            
+            <div class="friends-category">
+                <h4>💖 Sahabat</h4>
+                <div class="friends-grid" id="sahabat-list">
+                    <!-- Sahabat list akan diisi oleh JavaScript -->
+                </div>
+            </div>
+            
+            <div class="friends-category">
+                <h4>😊 Teman</h4>
+                <div class="friends-grid" id="teman-list">
+                    <!-- Teman list akan diisi oleh JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Modules Panel - Scrollable -->
+    <div class="modules-panel" id="modules-panel">
+        <div class="modules-header">
+            <h3>🚀 Pilih Modul AI</h3>
+            <button class="close-modules" id="close-modules">×</button>
+        </div>
+        <div class="modules-content">
+            <div class="modules-grid">
+                <div class="module-card" data-module="default">
+                    <div class="module-icon">🤖</div>
+                    <div class="module-title">Chat Natural</div>
+                    <div class="module-desc">Ini Adalah Modul Default. Chat natural dengan AI tanpa spesialisasi khusus - cocok untuk percakapan sehari-hari</div>
+                </div>
+                <div class="module-card" data-module="code">
+                    <div class="module-icon">💻</div>
+                    <div class="module-title">Code Assistant</div>
+                    <div class="module-desc">Bantu menulis, debug, dan optimasi kode dalam berbagai bahasa pemrograman - menggunakan ExLaina AI</div>
+                </div>
+                <div class="module-card" data-module="creative">
+                    <div class="module-icon">🎨</div>
+                    <div class="module-title">Creative Writer</div>
+                    <div class="module-desc">Bantu menulis konten kreatif, cerita, puisi, dan copywriting</div>
+                </div>
+                <div class="module-card" data-module="analyze">
+                    <div class="module-icon">📊</div>
+                    <div class="module-title">Data Analyzer</div>
+                    <div class="module-desc">Analisis data, buat laporan, dan berikan insight berdasarkan informasi</div>
+                </div>
+                <div class="module-card" data-module="translate">
+                    <div class="module-icon">🌐</div>
+                    <div class="module-title">Translator Pro</div>
+                    <div class="module-desc">Terjemahkan teks dengan konteks yang tepat dalam berbagai bahasa</div>
+                </div>
+                <div class="module-card" data-module="research">
+                    <div class="module-icon">🔍</div>
+                    <div class="module-title">Research Helper</div>
+                    <div class="module-desc">Bantu penelitian, rangkum dokumen, dan analisis informasi</div>
+                </div>
+                <div class="module-card" data-module="tutor">
+                    <div class="module-icon">📚</div>
+                    <div class="module-title">Personal Tutor</div>
+                    <div class="module-desc">Jelaskan konsep kompleks dengan cara yang mudah dipahami</div>
+                </div>
+            </div>
+            
+            <div class="api-key-info">
+                <h4>🔑 Sistem API</h4>
+                <p><strong>Powered by ExLaina AI</strong></p>
+                <p>Sistem Menggunakan ExLaina AI Untuk Performance Optimal Pada Semua Modul.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contact Panel -->
+    <div class="contact-panel" id="contact-panel">
+        <div class="contact-header">
+            <h3>📞 Kontak Developer</h3>
+            <button class="close-contact" id="close-contact">×</button>
+        </div>
+        <div class="contact-grid">
+            <a href="https://wa.me/6285184110915" class="contact-item" target="_blank">
+                <div class="contact-icon contact-whatsapp">📱</div>
+                <div class="contact-info">
+                    <div class="contact-title">WhatsApp Personal</div>
+                    <div class="contact-desc">+62 851-8411-0915</div>
+                </div>
+            </a>
+            <a href="https://chat.whatsapp.com/K2h9VPJuuSEL4qNmgn4YLO?mode=wwt" class="contact-item" target="_blank">
+                <div class="contact-icon contact-whatsapp">👥</div>
+                <div class="contact-info">
+                    <div class="contact-title">WhatsApp Group</div>
+                    <div class="contact-desc">Join grup komunitas</div>
+                </div>
+            </a>
+            <a href="https://whatsapp.com/channel/0029Vb71BN465yD702sujJ2B" class="contact-item" target="_blank">
+                <div class="contact-icon contact-whatsapp">📢</div>
+                <div class="contact-info">
+                    <div class="contact-title">WhatsApp Channel</div>
+                    <div class="contact-desc">Update terbaru</div>
+                </div>
+            </a>
+            <a href="https://t.me/NizammEx" class="contact-item" target="_blank">
+                <div class="contact-icon contact-telegram">✈️</div>
+                <div class="contact-info">
+                    <div class="contact-title">Telegram</div>
+                    <div class="contact-desc">@NizammEx</div>
+                </div>
+            </a>
+            <a href="https://www.tiktok.com/@kiraiinizamm" class="contact-item" target="_blank">
+                <div class="contact-icon contact-tiktok">🎵</div>
+                <div class="contact-info">
+                    <div class="contact-title">TikTok</div>
+                    <div class="contact-desc">@kiraiinizamm</div>
+                </div>
+            </a>
+            <a href="https://github.com/NizammExH" class="contact-item" target="_blank">
+                <div class="contact-icon contact-github">💻</div>
+                <div class="contact-info">
+                    <div class="contact-title">GitHub</div>
+                    <div class="contact-desc">NizammExH</div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Tools Panel -->
+    <div class="tools-panel" id="tools-panel">
+        <div class="tools-header">
+            <h3>🛠️ Tools & Utilities</h3>
+            <button class="close-tools" id="close-tools">×</button>
+        </div>
+        <div class="tools-grid">
+            <div class="tool-item" data-tool="information">
+                <div class="tool-icon">ℹ️</div>
+                <div class="tool-title">Information</div>
+                <div class="tool-desc">Informasi tentang aplikasi</div>
+            </div>
+            <div class="tool-item" data-tool="profile">
+                <div class="tool-icon">👤</div>
+                <div class="tool-title">Profile</div>
+                <div class="tool-desc">Profil pengguna</div>
+            </div>
+            <div class="tool-item" data-tool="contact">
+                <div class="tool-icon">📞</div>
+                <div class="tool-title">Contact</div>
+                <div class="tool-desc">Hubungi developer</div>
+            </div>
+            <div class="tool-item" data-tool="export">
+                <div class="tool-icon">📥</div>
+                <div class="tool-title">Export Chat</div>
+                <div class="tool-desc">Simpan percakapan sebagai file teks</div>
+            </div>
+            <div class="tool-item" data-tool="clear">
+                <div class="tool-icon">🗑️</div>
+                <div class="tool-title">Clear Chat</div>
+                <div class="tool-desc">Hapus percakapan saat ini</div>
+            </div>
+            <div class="tool-item" data-tool="help">
+                <div class="tool-icon">❓</div>
+                <div class="tool-title">Bantuan</div>
+                <div class="tool-desc">Panduan penggunaan</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Information Panel -->
+    <div class="information-panel" id="information-panel">
+        <div class="information-header">
+            <h3>ℹ️ Information</h3>
+            <button class="close-information" id="close-information">×</button>
+        </div>
+        <div class="information-content">
+            <div class="information-text">
+                ExLaina AI Masih Pada Tahap Pengembangan Jika Ada Salah Maklumi Saja Oky
+            </div>
+            <div class="version-text">
+                Versi 1.1
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile Panel -->
+    <div class="profile-panel" id="profile-panel">
+        <div class="profile-header">
+            <h3>👤 Profile</h3>
+            <button class="close-profile" id="close-profile">×</button>
+        </div>
+        <div class="profile-content">
+            <div class="profile-avatar">
+                👤
+            </div>
+            <div class="profile-info">
+                <div class="profile-field">
+                    <div class="profile-label">Username</div>
+                    <input type="text" class="profile-value" value="ExLainaUser" readonly>
+                </div>
+                <div class="profile-field">
+                    <div class="profile-label">Password</div>
+                    <input type="password" class="profile-value" value="••••••••" readonly>
+                </div>
+                <div class="profile-field">
+                    <div class="profile-label">Role</div>
+                    <input type="text" class="profile-value" value="Premium User" readonly>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================
+        // KONFIGURASI AWAL - DIPERBAIKI: Hanya ExLaina AI
+        // ============================
+        const appConfig = {
+            appName: "ExLaina AI",
+            developer: "Keikaku NizammExL",
+            // Default configuration untuk user baru
+            defaultModule: "default",
+            defaultAIModel: "exlaina",
+            apiKeys: {
+                exlaina: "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"
+            }
+        };
+
+        // Konfigurasi AI Model - DIPERBAIKI: Hanya ExLaina AI
+        const aiModels = {
+            exlaina: {
+                name: "ExLaina AI",
+                provider: "ExLaina AI",
+                model: "llama-3.1-8b-instant",
+                icon: "⚡",
+                description: "Performance Optimal",
+                status: "active",
+                endpoint: "https://api.groq.com/openai/v1/chat/completions",
+                getHeaders: (apiKey) => ({
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${apiKey}`
+                })
+            }
+        };
+
+        // Data Kanojo, Partner, Sahabat, dan Teman - DIPERBAIKI: Emoji yang lebih bagus
+        const friendsData = {
+            kanojo: [
+                { name: "Elaina Celestaria", role: "Kanojo Utama", avatar: "👑" }
+            ],
+            partner: [
+                { name: "Rinn", role: "Partner Utama", avatar: "🌟" },
+                { name: "Zack", role: "Partner Kerja", avatar: "🚀" },
+                { name: "Kiara", role: "Partner Kreatif", avatar: "🎨" }
+            ],
+            sahabat: [
+                { name: "Zikri", role: "Sahabat Terdekat", avatar: "💫" },
+                { name: "Alif", role: "Sahabat Sejati", avatar: "✨" },
+                { name: "Sidiq", role: "Sahabat Setia", avatar: "⭐" },
+                { name: "Jaka", role: "Sahabat Baik", avatar: "🎯" },
+                { name: "Selaxx", role: "Sahabat Lama", avatar: "🌙" },
+                { name: "Riski", role: "Sahabat Akrab", avatar: "☀️" }
+            ],
+            teman: [
+                { name: "Chitose", role: "Teman Seru", avatar: "🎭" },
+                { name: "Miku", role: "Teman Harmoni", avatar: "🎵" },
+                { name: "Nino", role: "Teman Lucu", avatar: "🦊" },
+                { name: "Waguri", role: "Teman Imut", avatar: "🐰" },
+                { name: "Anya", role: "Teman Ceria", avatar: "🌈" },
+                { name: "Nico", role: "Teman Aktif", avatar: "⚡" },
+                { name: "Niro", role: "Teman Santai", avatar: "🌊" },
+                { name: "Rann", role: "Teman Adventure", avatar: "🗺️" },
+                { name: "Lanzz", role: "Teman Gaming", avatar: "🎮" },
+                { name: "Boys", role: "Teman Group", avatar: "👥" }
+            ]
+        };
+
+        // ============================
+        // STATE MANAGEMENT
+        // ============================
+        let currentUser = null;
+        let userData = {
+            chats: [],
+            settings: {
+                currentModule: "default",
+                currentAIModel: "exlaina"
+            }
+        };
+        let currentChatId = null;
+        let isSidebarOpen = false;
+        let isApiConfigured = false;
+        let chatToDelete = null;
+        let currentLoadingMessageId = null;
+
+        // ============================
+        // ELEMEN DOM
+        // ============================
+        const sidebar = document.getElementById('sidebar');
+        const menuToggle = document.getElementById('menu-toggle');
+        const newChatBtn = document.getElementById('new-chat-btn');
+        const chatList = document.getElementById('chat-list');
+        const chatMessages = document.getElementById('chat-messages');
+        const emptyState = document.getElementById('empty-state');
+        const appTitle = document.getElementById('app-title');
+        const apiStatus = document.getElementById('api-status');
+        
+        // Delete confirmation modal
+        const deleteConfirmModal = document.getElementById('delete-confirm-modal');
+        const cancelDeleteBtn = document.getElementById('cancel-delete-btn');
+        const confirmDeleteBtn = document.getElementById('confirm-delete-btn');
+        
+        // Clear confirmation modal
+        const clearConfirmModal = document.getElementById('clear-confirm-modal');
+        const cancelClearBtn = document.getElementById('cancel-clear-btn');
+        const confirmClearBtn = document.getElementById('confirm-clear-btn');
+        
+        // Panels
+        const modulesPanel = document.getElementById('modules-panel');
+        const toolsPanel = document.getElementById('tools-panel');
+        const contactPanel = document.getElementById('contact-panel');
+        const friendsPanel = document.getElementById('friends-panel');
+        const informationPanel = document.getElementById('information-panel');
+        const profilePanel = document.getElementById('profile-panel');
+        const overlay = document.getElementById('overlay');
+        const closeModules = document.getElementById('close-modules');
+        const closeTools = document.getElementById('close-tools');
+        const closeContact = document.getElementById('close-contact');
+        const closeFriends = document.getElementById('close-friends');
+        const closeInformation = document.getElementById('close-information');
+        const closeProfile = document.getElementById('close-profile');
+        const moduleCards = document.querySelectorAll('.module-card');
+        const toolItems = document.querySelectorAll('.tool-item');
+        
+        // Friends lists
+        const kanojoList = document.getElementById('kanojo-list');
+        const partnerList = document.getElementById('partner-list');
+        const sahabatList = document.getElementById('sahabat-list');
+        const temanList = document.getElementById('teman-list');
+        
+        // Tools button
+        const toolsBtn = document.getElementById('tools-btn');
+        const aiModulesBtn = document.getElementById('ai-modules-btn');
+        const friendsBtn = document.getElementById('friends-btn');
+        
+        // Chat elements
+        const chatInput = document.getElementById('chat-input');
+        const sendBtn = document.getElementById('send-btn');
+
+        // ============================
+        // INISIALISASI APLIKASI
+        // ============================
+        function initializeApp() {
+            appTitle.textContent = appConfig.appName;
+            initializeUser();
+            setupEventListeners();
+            checkApiStatus();
+            initializeFriendsPanel();
+            
+            // Set modul default untuk user baru
+            if (userData.chats.length === 0) {
+                createNewChat();
+                // Beri welcome message dengan info modul default
+                addMessageToChat(currentChatId, 'ExLaina AI', 
+                    `🎉 **Selamat Datang di ExLaina AI!**\n\n` +
+                    `Saya adalah asisten AI cerdas Anda. Saat ini menggunakan **Modul Default (Chat Natural)**.\n\n` +
+                    `**Fitur yang tersedia:**\n` +
+                    `• 🤖 Chat Natural - Percakapan sehari-hari\n` +
+                    `• 💻 Code Assistant - Bantuan pemrograman\n` +
+                    `• 🎨 Creative Writer - Penulisan kreatif\n` +
+                    `• 📊 Data Analyzer - Analisis data\n` +
+                    `• 🌐 Translator Pro - Penerjemahan\n` +
+                    `• 🔍 Research Helper - Penelitian\n` +
+                    `• 📚 Personal Tutor - Bimbingan belajar\n\n` +
+                    `Klik tombol **"φ"** untuk mengganti modul sesuai kebutuhan Anda!`, 'ai');
+            } else {
+                switchChat(userData.chats[userData.chats.length - 1].id);
+            }
+            
+            updateChatList();
+            updateModuleUI();
+        }
+
+        // ============================
+        // SISTEM USER
+        // ============================
+        function initializeUser() {
+            // Generate unique user ID berdasarkan browser fingerprint
+            currentUser = generateUserId();
+            loadUserData();
+        }
+
+        function generateUserId() {
+            // Generate user ID yang unik berdasarkan browser fingerprint
+            const fingerprint = [
+                navigator.userAgent,
+                navigator.language,
+                screen.width + 'x' + screen.height,
+                new Date().getTimezoneOffset()
+            ].join('|');
+            
+            // Hash sederhana untuk fingerprint
+            let hash = 0;
+            for (let i = 0; i < fingerprint.length; i++) {
+                const char = fingerprint.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash = hash & hash; // Convert to 32bit integer
+            }
+            return 'user_' + Math.abs(hash).toString(36);
+        }
+
+        function loadUserData() {
+            const saved = localStorage.getItem(`exlainaAI_${currentUser}`);
+            if (saved) {
+                try {
+                    const data = JSON.parse(saved);
+                    userData = {
+                        chats: data.chats || [],
+                        settings: data.settings || {
+                            currentModule: "default",
+                            currentAIModel: "exlaina"
+                        }
+                    };
+                } catch (e) {
+                    console.error('Error loading user data:', e);
+                    userData = {
+                        chats: [],
+                        settings: {
+                            currentModule: "default",
+                            currentAIModel: "exlaina"
+                        }
+                    };
+                }
+            }
+        }
+
+        function saveUserData() {
+            const data = {
+                chats: userData.chats,
+                settings: userData.settings
+            };
+            localStorage.setItem(`exlainaAI_${currentUser}`, JSON.stringify(data));
+        }
+
+        // ============================
+        // EVENT LISTENERS SETUP
+        // ============================
+        function setupEventListeners() {
+            // Sidebar toggle
+            menuToggle.addEventListener('click', toggleSidebar);
+            overlay.addEventListener('click', closeAllPanels);
+            
+            // New chat
+            newChatBtn.addEventListener('click', createNewChat);
+            
+            // Delete confirmation
+            cancelDeleteBtn.addEventListener('click', closeDeleteModal);
+            confirmDeleteBtn.addEventListener('click', confirmDeleteChat);
+            
+            // Clear confirmation
+            cancelClearBtn.addEventListener('click', closeClearModal);
+            confirmClearBtn.addEventListener('click', confirmClearChat);
+            
+            // Panels close buttons
+            closeModules.addEventListener('click', closeModulesPanel);
+            closeTools.addEventListener('click', closeToolsPanel);
+            closeContact.addEventListener('click', closeContactPanel);
+            closeFriends.addEventListener('click', closeFriendsPanel);
+            closeInformation.addEventListener('click', closeInformationPanel);
+            closeProfile.addEventListener('click', closeProfilePanel);
+            
+            // Module cards selection
+            moduleCards.forEach(card => {
+                card.addEventListener('click', () => {
+                    const module = card.getAttribute('data-module');
+                    switchModule(module);
+                });
+            });
+            
+            // Tools
+            toolsBtn.addEventListener('click', openToolsPanel);
+            aiModulesBtn.addEventListener('click', openModulesPanel);
+            friendsBtn.addEventListener('click', openFriendsPanel);
+            
+            // Tool items
+            toolItems.forEach(item => {
+                item.addEventListener('click', () => {
+                    const tool = item.getAttribute('data-tool');
+                    handleToolClick(tool);
+                });
+            });
+            
+            // Chat input
+            sendBtn.addEventListener('click', sendMessage);
+            chatInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    sendMessage();
+                }
+            });
+
+            // Auto-scroll to bottom when new message added
+            const observer = new MutationObserver(() => {
+                scrollToBottom();
+            });
+            observer.observe(chatMessages, { childList: true, subtree: true });
+        }
+
+        // ============================
+        // PANEL FUNCTIONS
+        // ============================
+        function openModulesPanel() {
+            modulesPanel.classList.add('show');
+            overlay.classList.add('show');
+        }
+
+        function closeModulesPanel() {
+            modulesPanel.classList.remove('show');
+            checkOverlay();
+        }
+
+        function openToolsPanel() {
+            toolsPanel.classList.add('show');
+            overlay.classList.add('show');
+        }
+
+        function closeToolsPanel() {
+            toolsPanel.classList.remove('show');
+            checkOverlay();
+        }
+
+        function openFriendsPanel() {
+            friendsPanel.classList.add('show');
+            overlay.classList.add('show');
+        }
+
+        function closeFriendsPanel() {
+            friendsPanel.classList.remove('show');
+            checkOverlay();
+        }
+
+        function closeContactPanel() {
+            contactPanel.classList.remove('show');
+            checkOverlay();
+        }
+
+        function openInformationPanel() {
+            informationPanel.classList.add('show');
+            overlay.classList.add('show');
+        }
+
+        function closeInformationPanel() {
+            informationPanel.classList.remove('show');
+            checkOverlay();
+        }
+
+        function openProfilePanel() {
+            profilePanel.classList.add('show');
+            overlay.classList.add('show');
+        }
+
+        function closeProfilePanel() {
+            profilePanel.classList.remove('show');
+            checkOverlay();
+        }
+
+        function closeDeleteModal() {
+            deleteConfirmModal.classList.remove('show');
+            checkOverlay();
+            chatToDelete = null;
+        }
+
+        function closeClearModal() {
+            clearConfirmModal.classList.remove('show');
+            checkOverlay();
+        }
+
+        function checkOverlay() {
+            // Cek apakah ada panel yang masih terbuka
+            const isAnyPanelOpen = 
+                modulesPanel.classList.contains('show') ||
+                toolsPanel.classList.contains('show') ||
+                friendsPanel.classList.contains('show') ||
+                contactPanel.classList.contains('show') ||
+                informationPanel.classList.contains('show') ||
+                profilePanel.classList.contains('show') ||
+                deleteConfirmModal.classList.contains('show') ||
+                clearConfirmModal.classList.contains('show') ||
+                sidebar.classList.contains('open');
+
+            if (!isAnyPanelOpen) {
+                overlay.classList.remove('show');
+            }
+        }
+
+        function closeAllPanels() {
+            sidebar.classList.remove('open');
+            modulesPanel.classList.remove('show');
+            toolsPanel.classList.remove('show');
+            friendsPanel.classList.remove('show');
+            contactPanel.classList.remove('show');
+            informationPanel.classList.remove('show');
+            profilePanel.classList.remove('show');
+            deleteConfirmModal.classList.remove('show');
+            clearConfirmModal.classList.remove('show');
+            overlay.classList.remove('show');
+            isSidebarOpen = false;
+        }
+
+        function toggleSidebar() {
+            isSidebarOpen = !isSidebarOpen;
+            if (isSidebarOpen) {
+                sidebar.classList.add('open');
+                overlay.classList.add('show');
+            } else {
+                sidebar.classList.remove('open');
+                checkOverlay();
+            }
+        }
+
+        // ============================
+        // DELETE CHAT FUNCTION
+        // ============================
+        function showDeleteModal(chatId) {
+            chatToDelete = chatId;
+            deleteConfirmModal.classList.add('show');
+            overlay.classList.add('show');
+        }
+
+        function confirmDeleteChat() {
+            if (!chatToDelete) return;
+            
+            // Hapus dari array chats
+            userData.chats = userData.chats.filter(chat => chat.id !== chatToDelete);
+            
+            // Jika chat yang dihapus adalah chat aktif, pindah ke chat lain
+            if (currentChatId === chatToDelete) {
+                if (userData.chats.length > 0) {
+                    currentChatId = userData.chats[userData.chats.length - 1].id;
+                    switchChat(currentChatId);
+                } else {
+                    currentChatId = null;
+                    createNewChat();
+                }
+            }
+            
+            // Update UI
+            updateChatList();
+            saveUserData();
+            
+            // Tutup modal
+            closeDeleteModal();
+        }
+
+        // ============================
+        // CLEAR CHAT FUNCTION
+        // ============================
+        function showClearModal() {
+            clearConfirmModal.classList.add('show');
+            overlay.classList.add('show');
+        }
+
+        function confirmClearChat() {
+            if (!currentChatId) return;
+            
+            const chat = userData.chats.find(c => c.id === currentChatId);
+            if (chat) {
+                chat.messages = [];
+                renderChatMessages([]);
+                saveUserData();
+            }
+            
+            // Tutup modal
+            closeClearModal();
+        }
+
+        // ============================
+        // TOOLS HANDLER
+        // ============================
+        function handleToolClick(tool) {
+            switch(tool) {
+                case 'information':
+                    closeToolsPanel();
+                    openInformationPanel();
+                    break;
+                case 'profile':
+                    closeToolsPanel();
+                    openProfilePanel();
+                    break;
+                case 'contact':
+                    closeToolsPanel();
+                    contactPanel.classList.add('show');
+                    overlay.classList.add('show');
+                    break;
+                case 'export':
+                    exportChat();
+                    break;
+                case 'clear':
+                    closeToolsPanel();
+                    showClearModal();
+                    break;
+                case 'help':
+                    showHelp();
+                    break;
+            }
+        }
+
+        // ============================
+        // STATUS SOSIAL PANEL
+        // ============================
+        function initializeFriendsPanel() {
+            // Initialize kanojo list
+            kanojoList.innerHTML = '';
+            friendsData.kanojo.forEach(friend => {
+                const friendCard = createFriendCard(friend, 'kanojo');
+                kanojoList.appendChild(friendCard);
+            });
+
+            // Initialize partner list
+            partnerList.innerHTML = '';
+            friendsData.partner.forEach(friend => {
+                const friendCard = createFriendCard(friend, 'partner');
+                partnerList.appendChild(friendCard);
+            });
+
+            // Initialize sahabat list
+            sahabatList.innerHTML = '';
+            friendsData.sahabat.forEach(friend => {
+                const friendCard = createFriendCard(friend, 'sahabat');
+                sahabatList.appendChild(friendCard);
+            });
+
+            // Initialize teman list
+            temanList.innerHTML = '';
+            friendsData.teman.forEach(friend => {
+                const friendCard = createFriendCard(friend, 'teman');
+                temanList.appendChild(friendCard);
+            });
+        }
+
+        function createFriendCard(friend, type) {
+            const card = document.createElement('div');
+            card.className = 'friend-card';
+            
+            const avatarClass = `${type}-avatar`;
+            
+            card.innerHTML = `
+                <div class="friend-avatar ${avatarClass}">${friend.avatar}</div>
+                <div class="friend-info">
+                    <div class="friend-name">${friend.name}</div>
+                    <div class="friend-role">${friend.role}</div>
+                </div>
+            `;
+            
+            // Hanya menambahkan efek border selama 3 detik, tanpa alert
+            card.addEventListener('click', () => {
+                // Tambahkan class active untuk efek border
+                card.classList.add('active');
+                
+                // Hapus class active setelah 3 detik
+                setTimeout(() => {
+                    card.classList.remove('active');
+                }, 3000);
+            });
+            
+            return card;
+        }
+
+        // ============================
+        // MODULE FUNCTIONS
+        // ============================
+        function switchModule(module) {
+            userData.settings.currentModule = module;
+            
+            // Update UI untuk modul yang aktif
+            updateModuleUI();
+            
+            // Beri feedback ke user
+            if (currentChatId) {
+                const moduleNames = {
+                    'default': 'Chat Natural',
+                    'code': 'Code Assistant',
+                    'creative': 'Creative Writer', 
+                    'analyze': 'Data Analyzer',
+                    'translate': 'Translator Pro',
+                    'research': 'Research Helper',
+                    'tutor': 'Personal Tutor'
+                };
+                
+                const moduleDescriptions = {
+                    'default': 'Sekarang menggunakan modul Chat Natural dengan ExLaina AI. Saya siap membantu Anda dengan percakapan sehari-hari dalam bahasa Indonesia yang natural dan mudah dipahami.',
+                    'code': 'Sekarang menggunakan modul Code Assistant dengan ExLaina AI. Saya siap membantu Anda dengan pemrograman dan pengembangan kode menggunakan teknologi ExLaina AI yang optimal untuk coding.',
+                    'creative': 'Sekarang menggunakan modul Creative Writer dengan ExLaina AI. Saya siap membantu Anda dengan penulisan kreatif dan konten.',
+                    'analyze': 'Sekarang menggunakan modul Data Analyzer dengan ExLaina AI. Saya siap membantu Anda dengan analisis data dan insight.',
+                    'translate': 'Sekarang menggunakan modul Translator Pro dengan ExLaina AI. Saya siap membantu Anda dengan penerjemahan bahasa.',
+                    'research': 'Sekarang menggunakan modul Research Helper dengan ExLaina AI. Saya siap membantu Anda dengan penelitian dan analisis informasi.',
+                    'tutor': 'Sekarang menggunakan modul Personal Tutor dengan ExLaina AI. Saya siap membantu Anda memahami konsep-konsep kompleks.'
+                };
+                
+                addMessageToChat(currentChatId, 'ExLaina AI', 
+                    `🔄 **Modul Diubah**\n\n` +
+                    `**${moduleNames[module]}**\n` +
+                    `${moduleDescriptions[module]}`, 'ai');
+            }
+            
+            closeModulesPanel();
+            saveUserData();
+        }
+
+        function updateModuleUI() {
+            // Update UI untuk modul yang aktif
+            document.querySelectorAll('.module-card').forEach(card => {
+                card.classList.remove('active');
+            });
+            document.querySelector(`[data-module="${userData.settings.currentModule}"]`).classList.add('active');
+        }
+
+        // ============================
+        // CHAT MANAGEMENT FUNCTIONS
+        // ============================
+        function createNewChat() {
+            const chatId = 'chat_' + Date.now();
+            const newChat = {
+                id: chatId,
+                title: 'Obrolan Baru',
+                messages: [],
+                createdAt: new Date().toISOString()
+            };
+            
+            userData.chats.push(newChat);
+            currentChatId = chatId;
+            
+            updateChatList();
+            switchChat(chatId);
+            saveUserData();
+            
+            return chatId;
+        }
+
+        function switchChat(chatId) {
+            currentChatId = chatId;
+            const chat = userData.chats.find(c => c.id === chatId);
+            
+            if (chat) {
+                // Update chat list UI
+                document.querySelectorAll('.chat-item').forEach(item => {
+                    item.classList.remove('active');
+                });
+                document.querySelector(`[data-chat-id="${chatId}"]`).classList.add('active');
+                
+                // Update chat messages
+                renderChatMessages(chat.messages);
+                
+                // Update empty state
+                if (chat.messages.length > 0) {
+                    emptyState.style.display = 'none';
+                } else {
+                    emptyState.style.display = 'block';
+                }
+            }
+        }
+
+        function updateChatList() {
+            chatList.innerHTML = '';
+            
+            userData.chats.forEach(chat => {
+                const chatItem = document.createElement('div');
+                chatItem.className = `chat-item ${chat.id === currentChatId ? 'active' : ''}`;
+                chatItem.setAttribute('data-chat-id', chat.id);
+                
+                chatItem.innerHTML = `
+                    <div class="chat-item-content">${chat.title}</div>
+                    <button class="delete-chat-btn" onclick="showDeleteModal('${chat.id}')">×</button>
+                `;
+                
+                chatItem.addEventListener('click', () => {
+                    switchChat(chat.id);
+                    if (window.innerWidth <= 768) {
+                        toggleSidebar();
+                    }
+                });
+                
+                chatList.appendChild(chatItem);
+            });
+        }
+
+        function renderChatMessages(messages) {
+            chatMessages.innerHTML = '';
+            
+            if (messages.length === 0) {
+                emptyState.style.display = 'block';
+                return;
+            }
+            
+            emptyState.style.display = 'none';
+            
+            messages.forEach(message => {
+                addMessageToDOM(message.sender, message.content, message.type, message.timestamp);
+            });
+            
+            scrollToBottom();
+        }
+
+        function addMessageToChat(chatId, sender, content, type) {
+            const chat = userData.chats.find(c => c.id === chatId);
+            if (!chat) return null;
+            
+            const message = {
+                sender,
+                content,
+                type,
+                timestamp: new Date().toISOString()
+            };
+            
+            chat.messages.push(message);
+            
+            // Update chat title jika ini adalah pesan pertama user
+            if (type === 'user' && chat.messages.filter(m => m.type === 'user').length === 1) {
+                chat.title = content.length > 30 ? content.substring(0, 30) + '...' : content;
+                updateChatList();
+            }
+            
+            if (chatId === currentChatId) {
+                addMessageToDOM(sender, content, type, message.timestamp);
+                emptyState.style.display = 'none';
+            }
+            
+            saveUserData();
+            return message.timestamp;
+        }
+
+        function addMessageToDOM(sender, content, type, timestamp) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type === 'user' ? 'user-message' : 'ai-message'}`;
+            
+            const time = new Date(timestamp).toLocaleTimeString('id-ID', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+            
+            messageDiv.innerHTML = `
+                ${type === 'ai' ? `<div class="message-sender">${sender} • ${time}</div>` : ''}
+                <div class="message-content">${formatMessageContent(content)}</div>
+                ${type === 'user' ? `<div class="message-sender">Anda • ${time}</div>` : ''}
+            `;
+            
+            chatMessages.appendChild(messageDiv);
+            scrollToBottom();
+        }
+
+        function formatMessageContent(content) {
+            // Format teks dengan markdown sederhana dan jarak yang lebih baik
+            let formatted = content
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .replace(/`(.*?)`/g, '<code>$1</code>')
+                .replace(/\n/g, '<br>');
+            
+            // Format list bernomor dengan jarak yang lebih baik
+            formatted = formatted.replace(/(\d+\.)\s/g, '<br><br>$1 ');
+            
+            return formatted;
+        }
+
+        // ============================
+        // AI RESPONSE FUNCTION - DIPERBAIKI: Hanya ExLaina AI
+        // ============================
+        async function sendMessage() {
+            const message = chatInput.value.trim();
+            if (!message) return;
+            
+            // Add user message
+            addMessageToChat(currentChatId, 'Anda', message, 'user');
+            
+            // Clear input
+            chatInput.value = '';
+            
+            // Selalu gunakan ExLaina AI untuk semua modul
+            await sendToExLainaAI(message);
+        }
+
+        async function sendToExLainaAI(userMessage) {
+            const model = aiModels.exlaina;
+            const apiKey = appConfig.apiKeys.exlaina;
+
+            // Cek API key
+            if (!apiKey || apiKey.trim() === '' || apiKey === 'your_exlaina_api_key_here') {
+                addMessageToChat(currentChatId, 'ExLaina AI', 
+                    '❌ API Key ExLaina AI belum diatur dengan benar. Silakan hubungi developer untuk konfigurasi.', 'ai');
+                return;
+            }
+
+            // Tampilkan pesan loading
+            currentLoadingMessageId = addMessageToChat(currentChatId, 'ExLaina AI', 
+                `⏳ Sedang memproses permintaan Anda...`, 'ai');
+
+            try {
+                const response = await fetch(model.endpoint, {
+                    method: 'POST',
+                    headers: model.getHeaders(apiKey),
+                    body: JSON.stringify({
+                        model: model.model,
+                        messages: [
+                            {
+                                role: 'system',
+                                content: getSystemPrompt(userMessage)
+                            },
+                            {
+                                role: 'user',
+                                content: userMessage
+                            }
+                        ],
+                        stream: false,
+                        temperature: 0.7,
+                        max_tokens: 2048
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    throw new Error(`HTTP error! status: ${response.status} - ${errorData.error?.message || 'Unknown error'}`);
+                }
+
+                const data = await response.json();
+                
+                if (!data.choices || !data.choices[0] || !data.choices[0].message) {
+                    throw new Error('Invalid response format from API');
+                }
+                
+                const aiResponse = data.choices[0].message.content;
+
+                // Hapus pesan loading dan tambahkan response
+                removeLoadingMessage(currentLoadingMessageId);
+                const formattedResponse = formatAIResponse(aiResponse, userMessage);
+                addMessageToChat(currentChatId, 'ExLaina AI', formattedResponse, 'ai');
+
+            } catch (error) {
+                console.error('AI API Error:', error);
+                removeLoadingMessage(currentLoadingMessageId);
+                
+                let errorMessage = '❌ Terjadi kesalahan. Silakan coba lagi.';
+                
+                if (error.message.includes('401')) {
+                    errorMessage = '❌ API Key tidak valid. Silakan periksa konfigurasi API Key.';
+                } else if (error.message.includes('429')) {
+                    errorMessage = '❌ Terlalu banyak permintaan. Silakan coba lagi nanti.';
+                } else if (error.message.includes('network') || error.message.includes('Failed to fetch')) {
+                    errorMessage = '❌ Gagal terhubung ke server. Periksa koneksi internet Anda.';
+                }
+                
+                addMessageToChat(currentChatId, 'ExLaina AI', errorMessage, 'ai');
+            }
+        }
+
+        function removeLoadingMessage(timestamp) {
+            const messages = chatMessages.querySelectorAll('.message');
+            messages.forEach(message => {
+                if (message.querySelector('.message-sender')?.textContent.includes(timestamp)) {
+                    message.remove();
+                }
+            });
+            currentLoadingMessageId = null;
+        }
+
+        function getSystemPrompt(userMessage) {
+            // Deteksi pertanyaan tentang developer
+            const lowerMessage = userMessage.toLowerCase();
+            if (lowerMessage.includes('siapa developer') || 
+                lowerMessage.includes('siapa pembuat') || 
+                lowerMessage.includes('siapa yang buat') ||
+                lowerMessage.includes('developer') && (lowerMessage.includes('siapa') || lowerMessage.includes('nama')) ||
+                lowerMessage.includes('pembuat') && (lowerMessage.includes('siapa') || lowerMessage.includes('nama'))) {
+                
+                return `Kamu adalah ExLaina AI. Ketika ditanya tentang developer atau pembuat, jawab dengan detail lengkap:
+                
+**Nama Lengkap Developer/Pembuat:** Keikaku NizammExL
+**Nama Panggilan:** Nizam
+**Peran:** Full Stack Developer & AI Engineer
+**Spesialisasi:** Web Development, Artificial Intelligence, Machine Learning
+**Pengalaman:** 3+ tahun dalam pengembangan aplikasi web dan sistem AI
+**Filosofi:** "Menciptakan teknologi yang bermanfaat dan mudah diakses oleh semua orang"
+
+Saya adalah asisten AI yang dikembangkan oleh Keikaku NizammExL untuk membantu berbagai kebutuhan pengguna mulai dari pemrograman, penulisan kreatif, analisis data, hingga percakapan sehari-hari. Developer saya memiliki komitmen untuk selalu memberikan pengalaman terbaik bagi pengguna dengan teknologi terkini.`;
+            }
+
+            const modulePrompts = {
+                'default': `Kamu adalah ExLaina AI, asisten AI yang cerdas dan helpful. Jawablah pertanyaan dengan jelas, informatif, dan ramah dalam bahasa Indonesia yang natural dan mudah dipahami.
+                
+Gunakan bahasa Indonesia yang baik dan benar, dengan gaya percakapan yang natural seperti berbicara dengan teman. Berikan jawaban yang lengkap namun tidak bertele-tele.`,
+
+                'code': `Kamu adalah ExLaina AI dengan teknologi ExLaina AI, asisten AI ahli pemrograman. Bantu pengguna dengan menulis, debug, dan mengoptimasi kode dalam berbagai bahasa pemrograman.
+                
+Gunakan format yang jelas dengan jarak yang cukup antara setiap poin.
+Berikan contoh kode yang mudah dipahami dengan penjelasan yang terstruktur.`,
+
+                'creative': `Kamu adalah ExLaina AI, penulis kreatif yang handal. Bantu pengguna menulis konten kreatif, cerita, puisi, copywriting, dan berbagai bentuk tulisan kreatif lainnya.
+                
+Gunakan bahasa yang inspiratif dan berikan saran dengan struktur yang jelas.
+Berikan contoh yang kreatif dan mudah diimplementasikan.`,
+
+                'analyze': `Kamu adalah ExLaina AI, analis data profesional. Bantu pengguna menganalisis data, membuat laporan, dan memberikan insight berdasarkan informasi yang diberikan.
+                
+Sajikan analisis dengan struktur yang jelas dan mudah dipahami.
+Gunakan poin-poin dengan jarak yang cukup untuk readability.`,
+
+                'translate': `Kamu adalah ExLaina AI, penerjemah profesional. Terjemahkan teks dengan konteks yang tepat dalam berbagai bahasa dengan akurasi tinggi.
+                
+Berikan terjemahan yang natural dan mudah dipahami.
+Jelaskan konteks budaya jika diperlukan.`,
+
+                'research': `Kamu adalah ExLaina AI, asisten penelitian. Bantu pengguna melakukan penelitian, merangkum dokumen, dan menganalisis informasi dengan mendalam.
+                
+Sajikan informasi dengan struktur yang terorganisir dan mudah diikuti.
+Gunakan poin-poin dengan jarak yang jelas.`,
+
+                'tutor': `Kamu adalah ExLaina AI, tutor pribadi. Jelaskan konsep kompleks dengan cara yang mudah dipahami dan berikan bimbingan belajar yang komprehensif.
+                
+Gunakan analogi dan contoh yang relevan.
+Sajikan materi dengan urutan yang logis dan mudah diikuti.`
+            };
+
+            return modulePrompts[userData.settings.currentModule] || modulePrompts['default'];
+        }
+
+        function formatAIResponse(response, userMessage) {
+            const lowerUserMessage = userMessage.toLowerCase();
+            
+            // Format untuk rekomendasi biasa dengan jarak yang baik
+            if (lowerUserMessage.includes('rekomendasi') || response.includes('1.') || response.includes('1)')) {
+                return formatRecommendationResponse(response);
+            }
+            
+            // Format response AI dengan jarak yang lebih baik
+            let formatted = response
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .replace(/```(\w+)?\s*([^`]+)```/g, (match, lang, code) => {
+                    const language = lang || 'code';
+                    return createScriptBox(language, code.trim());
+                })
+                .replace(/`([^`]+)`/g, '<code>$1</code>')
+                .replace(/\n/g, '<br>');
+            
+            // Format list bernomor dengan jarak yang lebih baik
+            formatted = formatted.replace(/(\d+\.)\s/g, '<br><br>$1 ');
+            
+            // Tambahkan jarak ekstra antara paragraf
+            formatted = formatted.replace(/<br><br>/g, '<br><br>');
+            
+            // Gunakan class spaced-list untuk list biasa
+            if (formatted.includes('<br>•') || formatted.includes('<br>-')) {
+                formatted = formatted.replace(/<br>•\s/g, '<br>• ');
+                formatted = formatted.replace(/<br>-\s/g, '<br>- ');
+            }
+            
+            return formatted;
+        }
+
+        function createScriptBox(language, code) {
+            const randomId = 'code_' + Math.random().toString(36).substr(2, 9);
+            return `
+                <div class="script-box">
+                    <div class="script-header">
+                        <div class="script-title">
+                            ${language.toUpperCase()}
+                            <span class="script-exlaina-badge">ExLaina AI</span>
+                        </div>
+                        <button class="script-copy-btn" onclick="copyScriptToClipboard('${randomId}')">
+                            📋 Salin
+                        </button>
+                    </div>
+                    <pre id="${randomId}">${code}</pre>
+                </div>
+            `;
+        }
+
+        function createTutorialBox(title, content) {
+            const randomId = 'tutorial_' + Math.random().toString(36).substr(2, 9);
+            return `
+                <div class="tutorial-box">
+                    <div class="tutorial-header">
+                        <div class="tutorial-title">
+                            ${title}
+                            <span class="tutorial-exlaina-badge">ExLaina AI</span>
+                        </div>
+                        <button class="tutorial-copy-btn" onclick="copyScriptToClipboard('${randomId}')">
+                            📋 Salin
+                        </button>
+                    </div>
+                    <pre id="${randomId}">${content}</pre>
+                </div>
+            `;
+        }
+
+        function createInstallationBox(content) {
+            const randomId = 'installation_' + Math.random().toString(36).substr(2, 9);
+            return `
+                <div class="installation-box">
+                    <div class="installation-header">
+                        <div class="installation-title">
+                            Installation Guide
+                            <span class="installation-exlaina-badge">ExLaina AI</span>
+                        </div>
+                        <button class="installation-copy-btn" onclick="copyScriptToClipboard('${randomId}')">
+                            📋 Salin
+                        </button>
+                    </div>
+                    <pre id="${randomId}">${content}</pre>
+                </div>
+            `;
+        }
+
+        function formatRecommendationResponse(response) {
+            // Format rekomendasi dengan jarak yang lebih baik
+            let formatted = response
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .replace(/`(.*?)`/g, '<code>$1</code>')
+                .replace(/\n/g, '<br>');
+            
+            // Format list bernomor dengan jarak yang lebih baik
+            formatted = formatted.replace(/(\d+\.)\s/g, '</li><li class="numbered-item">');
+            formatted = formatted.replace(/<br><br>/g, '<br>');
+            
+            // Gunakan class numbered-list untuk list bernomor
+            if (formatted.includes('</li><li class="numbered-item">')) {
+                formatted = '<ol class="numbered-list">' + formatted.replace('</li><li class="numbered-item">', '<li class="numbered-item">') + '</li></ol>';
+            }
+            
+            return formatted;
+        }
+
+        // ============================
+        // UTILITY FUNCTIONS
+        // ============================
+        function scrollToBottom() {
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function checkApiStatus() {
+            const hasApiKeys = Object.values(appConfig.apiKeys).some(key => key && key.trim() !== '' && !key.includes('your_'));
+            if (hasApiKeys) {
+                apiStatus.innerHTML = '✅ API: Siap Digunakan';
+                apiStatus.className = 'api-status';
+                isApiConfigured = true;
+            } else {
+                apiStatus.innerHTML = '❌ API: Belum Dikonfigurasi';
+                apiStatus.className = 'api-status offline';
+                isApiConfigured = false;
+            }
+        }
+
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Teks berhasil disalin!');
+            });
+        }
+
+        function copyScriptToClipboard(elementId) {
+            const element = document.getElementById(elementId);
+            if (element) {
+                const text = element.textContent;
+                navigator.clipboard.writeText(text).then(() => {
+                    // Beri feedback visual bahwa teks telah disalin
+                    const buttons = document.querySelectorAll('.script-copy-btn, .tutorial-copy-btn, .installation-copy-btn');
+                    buttons.forEach(btn => {
+                        if (btn.textContent.includes('Salin')) {
+                            const originalText = btn.innerHTML;
+                            btn.innerHTML = '✅ Tersalin!';
+                            btn.style.background = 'rgba(34, 197, 94, 0.3)';
+                            btn.style.borderColor = '#22c55e';
+                            
+                            setTimeout(() => {
+                                btn.innerHTML = originalText;
+                                btn.style.background = '';
+                                btn.style.borderColor = '';
+                            }, 2000);
+                        }
+                    });
+                });
+            }
+        }
+
+        function exportChat() {
+            if (!currentChatId) return;
+            
+            const chat = userData.chats.find(c => c.id === currentChatId);
+            if (!chat) return;
+            
+            let exportText = `ExLaina AI - Export Chat\n`;
+            exportText += `Tanggal: ${new Date().toLocaleDateString('id-ID')}\n`;
+            exportText += `Judul: ${chat.title}\n\n`;
+            
+            chat.messages.forEach(message => {
+                exportText += `${message.sender} (${new Date(message.timestamp).toLocaleString('id-ID')}):\n`;
+                exportText += `${message.content}\n\n`;
+            });
+            
+            const blob = new Blob([exportText], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `chat-export-${chat.id}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            alert('Chat berhasil diexport!');
+        }
+
+        function showHelp() {
+            const helpMessage = `
+                **🆘 Bantuan ExLaina AI - Panduan Lengkap**\n\n
+                **🎯 Cara Menggunakan ExLaina AI:**\n
+                1. **Pilih Modul AI** - Klik tombol "φ" untuk memilih modul yang sesuai dengan kebutuhan Anda\n
+                2. **Ketikan Pertanyaan** - Tulis pertanyaan atau permintaan Anda di kotak input\n
+                3. **Kirim Pesan** - Tekan Enter atau tombol "➤" untuk mengirim\n
+                4. **Tunggu Respons** - AI akan merespons dengan bantuan yang sesuai\n\n
+                
+                **🚀 Fitur Utama:**\n
+                • **🤖 Chat Natural** - Percakapan sehari-hari dengan ExLaina AI\n
+                • **💻 Code Assistant** - Bantuan pemrograman dengan ExLaina AI\n
+                • **🎨 Creative Writer** - Penulisan kreatif dan konten\n
+                • **📊 Data Analyzer** - Analisis data dan insight\n
+                • **🌐 Translator Pro** - Penerjemahan bahasa yang akurat\n
+                • **🔍 Research Helper** - Bantuan penelitian dan analisis\n
+                • **📚 Personal Tutor** - Bimbingan belajar konsep kompleks\n\n
+                
+                **🛠️ Tools yang Tersedia:**\n
+                • **ℹ️ Information** - Informasi tentang aplikasi\n
+                • **👤 Profile** - Profil pengguna\n
+                • **📞 Contact** - Hubungi developer untuk bantuan\n
+                • **📥 Export Chat** - Simpan percakapan sebagai file teks\n
+                • **🗑️ Clear Chat** - Hapus percakapan saat ini\n
+                • **❓ Bantuan** - Tampilkan panduan ini\n\n
+                
+                **💡 Tips Penggunaan:**\n
+                • Gunakan bahasa yang jelas dan spesifik untuk hasil terbaik\n
+                • Untuk pertanyaan coding, gunakan modul Code Assistant\n
+                • Script/kode akan ditampilkan dalam box khusus dengan tombol salin\n
+                • Anda bisa menghapus obrolan lama melalui sidebar\n
+                • Gunakan fitur export untuk menyimpan percakapan penting\n\n
+                
+                **🔧 Status Sistem:**\n
+                • API: ExLaina AI untuk semua modul\n
+                • Sistem otomatis memilih modul terbaik berdasarkan kebutuhan\n
+                • Data disimpan secara lokal di browser Anda\n\n
+                
+                **Selamat menggunakan ExLaina AI! 🎉**\n
+                Jika mengalami masalah, hubungi developer melalui menu Contact.
+            `;
+            
+            addMessageToChat(currentChatId, 'ExLaina AI', helpMessage, 'ai');
+            closeToolsPanel();
+        }
+
+        // ============================
+        // INISIALISASI
+        // ============================
+        document.addEventListener('DOMContentLoaded', initializeApp);
+
+        // Export fungsi ke global scope
+        window.copyToClipboard = copyToClipboard;
+        window.copyScriptToClipboard = copyScriptToClipboard;
+        window.closeContactPanel = closeContactPanel;
+        window.showDeleteModal = showDeleteModal;
+    </script>
+</body>
+</html>
